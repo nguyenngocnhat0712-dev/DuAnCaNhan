@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tính điểm GPA & Dự đoán Xếp loại</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f7fb;
+      color: #1f2937;
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+    .container { max-width: 880px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      background: #fff;
+      padding: 20px 24px;
+      border-radius: 12px;
+      border-left: 5px solid #3b5bdb;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      margin-bottom: 20px;
+    }
+    header h1 { font-size: 1.45rem; color: #1e293b; }
+    header p { font-size: 0.92rem; color: #64748b; margin-top: 4px; }
+
+    /* Thẻ thống kê tổng quan */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: #fff;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #e5e7eb;
+    }
+    .stat-label { font-size: 0.82rem; color: #6b7280; margin-bottom: 4px; }
+    .stat-value { font-size: 1.5rem; font-weight: 700; color: #3b5bdb; }
+
+    /* Khối nội dung */
+    .panel {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #e5e7eb;
+      margin-bottom: 20px;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .panel h2 { font-size: 1.05rem; color: #1e293b; }
+
+    /* Form */
+    .form-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    .predict-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #4b5563;
+      margin-bottom: 4px;
+    }
+    input, button {
+      font: inherit;
+      font-size: 0.92rem;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+    }
+    input { width: 100%; background: #fff; }
+    input:focus-visible {
+      outline: 3px solid rgba(59, 91, 219, 0.2);
+      outline-offset: 1px;
+      border-color: #3b5bdb;
+    }
+    button {
+      cursor: pointer;
+      background: #3b5bdb;
+      color: #fff;
+      border-color: #3b5bdb;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    button:hover { background: #2f49b5; }
+    button:focus-visible { outline: 3px solid rgba(59, 91, 219, 0.3); outline-offset: 2px; }
+    button.btn-outline {
+      background: #fff;
+      color: #4b5563;
+      border-color: #d1d5db;
+      font-size: 0.82rem;
+      padding: 6px 10px;
+    }
+    button.btn-outline:hover { background: #f3f4f6; color: #111827; }
+    button.btn-danger {
+      background: #fef2f2;
+      color: #dc2626;
+      border-color: #fecaca;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+    }
+    button.btn-danger:hover { background: #fee2e2; }
+    .panel-actions { display: flex; gap: 6px; }
+    .rank-value { font-size: 1.25rem; }
+    .storage-notice, .form-message {
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .storage-notice { background: #fff7ed; color: #9a3412; }
+    .form-message { margin: 10px 0 0; color: #991b1b; }
+    .form-message:empty { display: none; }
+
+    /* Bảng điểm */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th { background: #f8fafc; color: #475569; font-weight: 600; }
+    .empty { text-align: center; color: #9ca3af; padding: 24px; }
+
+    /* Nhãn điểm chữ */
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .grade-a { background: #dcfce7; color: #15803d; }
+    .grade-b { background: #dbeafe; color: #1d4ed8; }
+    .grade-c { background: #fef9c3; color: #a16207; }
+    .grade-d { background: #ffedd5; color: #c2410c; }
+    .grade-f { background: #fee2e2; color: #b91c1c; }
+
+    /* Kết quả dự đoán */
+    .predict-result {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #eef2ff;
+      color: #1e3a8a;
+      display: none;
+    }
+    .predict-result.warn { background: #fef2f2; color: #991b1b; }
+    .predict-result.ok { background: #f0fdf4; color: #166534; }
+
+    .quick-targets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .scale-note {
+      font-size: 0.8rem;
+      color: #6b7280;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .form-row, .predict-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Công cụ Tính điểm GPA & Dự đoán Xếp loại</h1>
+      <p>Quy đổi điểm hệ 10 sang hệ 4 theo tín chỉ, lưu bảng điểm tự động trên trình duyệt.</p>
+    </header>
+    <p class="storage-notice" id="storageNotice" role="status" aria-live="polite" hidden></p>
+
+    <!-- 1. Thống kê tổng quan -->
+    <section class="summary">
+      <div class="stat-card">
+        <div class="stat-label">GPA Tích lũy (Hệ 4)</div>
+        <div class="stat-value" id="gpa4">0.00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Điểm TB (Hệ 10)</div>
+        <div class="stat-value" id="gpa10">0.00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tổng số tín chỉ</div>
+        <div class="stat-value" id="totalCredits">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Xếp loại học lực</div>
+        <div class="stat-value rank-value" id="rankText">--</div>
+      </div>
+    </section>
+
+    <!-- 2. Form thêm môn học -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Thêm môn học</h2>
+      </div>
+      <form class="form-row" id="subjectForm">
+        <div>
+          <label for="subName">Tên môn học</label>
+          <input type="text" id="subName" placeholder="VD: Lập trình hướng đối tượng" required />
+        </div>
+        <div>
+          <label for="subCredits">Số tín chỉ</label>
+          <input type="number" id="subCredits" min="1" max="15" step="1" value="3" required />
+        </div>
+        <div>
+          <label for="subScore">Điểm (Hệ 10)</label>
+          <input type="number" id="subScore" min="0" max="10" step="0.1" placeholder="8.5" required />
+        </div>
+        <button type="submit">+ Thêm</button>
+      </form>
+      <p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- 3. Bảng điểm chi tiết -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Bảng điểm các môn</h2>
+        <div class="panel-actions">
+          <button type="button" class="btn-outline" id="loadSampleBtn">Nạp dữ liệu mẫu</button>
+          <button type="button" class="btn-outline" id="clearAllBtn">Xóa tất cả</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Môn học</th>
+              <th scope="col">Tín chỉ</th>
+              <th scope="col">Hệ 10</th>
+              <th scope="col">Hệ 4</th>
+              <th scope="col">Điểm chữ</th>
+              <th scope="col">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="subjectTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Dự đoán điểm kỳ tới -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Dự đoán GPA cần đạt kỳ tới</h2>
+      </div>
+      <div class="predict-row">
+        <div>
+          <label for="targetGpa">GPA mục tiêu (Hệ 4)</label>
+          <input type="number" id="targetGpa" min="0.1" max="4" step="0.05" value="3.60" />
+        </div>
+        <div>
+          <label for="nextCredits">Số tín chỉ dự kiến học tới</label>
+          <input type="number" id="nextCredits" min="1" max="150" step="1" value="15" />
+        </div>
+        <button type="button" id="predictBtn">Tính ngay</button>
+      </div>
+      <div class="quick-targets">
+        <button type="button" class="btn-outline" data-target="2.5">Khá (2.5)</button>
+        <button type="button" class="btn-outline" data-target="3.2">Giỏi (3.2)</button>
+        <button type="button" class="btn-outline" data-target="3.6">Xuất sắc (3.6)</button>
+      </div>
+      <div class="predict-result" id="predictResult" role="status" aria-live="polite"></div>
+    </section>
+
+    <p class="scale-note">
+      Thang quy đổi: A (≥8.5: 4.0) · B+ (8.0–8.4: 3.5) · B (7.0–7.9: 3.0) · C+ (6.5–6.9: 2.5) · C (5.5–6.4: 2.0) · D+ (5.0–5.4: 1.5) · D (4.0–4.9: 1.0) · F (&lt;4.0: 0.0)
+    </p>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "gpa_subjects_v1";
+    const SAMPLE_DATA = [
+      { id: 1, name: "Thiết kế Web", credits: 3, score: 8.8 },
+      { id: 2, name: "Lập trình hướng đối tượng", credits: 3, score: 8.2 },
+      { id: 3, name: "Cơ sở dữ liệu", credits: 3, score: 7.6 },
+      { id: 4, name: "Xác suất thống kê", credits: 2, score: 7.2 }
+    ];
+    const elements = {
+      storageNotice: document.getElementById("storageNotice"),
+      gpa4: document.getElementById("gpa4"),
+      gpa10: document.getElementById("gpa10"),
+      totalCredits: document.getElementById("totalCredits"),
+      rankText: document.getElementById("rankText"),
+      subjectForm: document.getElementById("subjectForm"),
+      subName: document.getElementById("subName"),
+      subCredits: document.getElementById("subCredits"),
+      subScore: document.getElementById("subScore"),
+      formMessage: document.getElementById("formMessage"),
+      subjectTable: document.getElementById("subjectTable"),
+      targetGpa: document.getElementById("targetGpa"),
+      nextCredits: document.getElementById("nextCredits"),
+      predictResult: document.getElementById("predictResult")
+    };
+
+    function showStorageNotice(message) {
+      elements.storageNotice.textContent = message;
+      elements.storageNotice.hidden = !message;
+    }
+
+    function isValidSubject(subject) {
+      return subject &&
+        Number.isSafeInteger(subject.id) && subject.id > 0 &&
+        typeof subject.name === "string" && subject.name.trim().length > 0 &&
+        Number.isInteger(subject.credits) && subject.credits >= 1 && subject.credits <= 15 &&
+        Number.isFinite(subject.score) && subject.score >= 0 && subject.score <= 10;
+    }
+
+    function loadSubjects() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored === null) {
+          const initialSubjects = SAMPLE_DATA.map(subject => ({ ...subject }));
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(initialSubjects));
+          } catch {
+            showStorageNotice("Không thể lưu bảng điểm trên trình duyệt. Dữ liệu chỉ còn trong phiên hiện tại.");
+          }
+          return initialSubjects;
+        }
+
+        const parsed = JSON.parse(stored);
+        if (!Array.isArray(parsed)) throw new TypeError("Dữ liệu bảng điểm không hợp lệ.");
+
+        const ids = new Set();
+        const validSubjects = parsed.filter(subject => {
+          if (!isValidSubject(subject) || ids.has(subject.id)) return false;
+          ids.add(subject.id);
+          return true;
+        });
+
+        if (validSubjects.length !== parsed.length) {
+          showStorageNotice("Một số dữ liệu môn học đã lưu không hợp lệ và được bỏ qua.");
+        }
+        return validSubjects;
+      } catch {
+        showStorageNotice("Không đọc được dữ liệu đã lưu. Đang dùng bảng điểm mẫu; hãy kiểm tra cài đặt lưu trữ của trình duyệt.");
+        return SAMPLE_DATA.map(subject => ({ ...subject }));
+      }
+    }
+
+    let subjects = loadSubjects();
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+        showStorageNotice("");
+      } catch {
+        showStorageNotice("Không thể lưu bảng điểm trên trình duyệt. Dữ liệu chỉ còn trong phiên hiện tại.");
+      }
+    }
+
+    function convertGrade(score) {
+      if (score >= 8.5) return { g4: 4.0, letter: "A", cls: "grade-a" };
+      if (score >= 8.0) return { g4: 3.5, letter: "B+", cls: "grade-b" };
+      if (score >= 7.0) return { g4: 3.0, letter: "B", cls: "grade-b" };
+      if (score >= 6.5) return { g4: 2.5, letter: "C+", cls: "grade-c" };
+      if (score >= 5.5) return { g4: 2.0, letter: "C", cls: "grade-c" };
+      if (score >= 5.0) return { g4: 1.5, letter: "D+", cls: "grade-d" };
+      if (score >= 4.0) return { g4: 1.0, letter: "D", cls: "grade-d" };
+      return { g4: 0.0, letter: "F", cls: "grade-f" };
+    }
+
+    function getRank(gpa4) {
+      if (gpa4 >= 3.6) return "Xuất sắc";
+      if (gpa4 >= 3.2) return "Giỏi";
+      if (gpa4 >= 2.5) return "Khá";
+      if (gpa4 >= 2.0) return "Trung bình";
+      if (gpa4 >= 1.0) return "Yếu";
+      return "Kém";
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[character]));
+    }
+
+    function getStats() {
+      return subjects.reduce((stats, subject) => {
+        const { g4 } = convertGrade(subject.score);
+        stats.totalCredits += subject.credits;
+        stats.sum10 += subject.score * subject.credits;
+        stats.sum4 += g4 * subject.credits;
+        return stats;
+      }, { totalCredits: 0, sum10: 0, sum4: 0 });
+    }
+
+    function render() {
+      const { totalCredits, sum10, sum4 } = getStats();
+      const gpa10 = totalCredits ? sum10 / totalCredits : 0;
+      const gpa4 = totalCredits ? sum4 / totalCredits : 0;
+
+      elements.gpa4.textContent = gpa4.toFixed(2);
+      elements.gpa10.textContent = gpa10.toFixed(2);
+      elements.totalCredits.textContent = totalCredits;
+      elements.rankText.textContent = totalCredits ? getRank(gpa4) : "--";
+
+      if (subjects.length === 0) {
+        elements.subjectTable.innerHTML =
+          '<tr><td colspan="6" class="empty">Chưa có môn học nào. Hãy thêm môn ở phía trên.</td></tr>';
+        return;
+      }
+
+      elements.subjectTable.innerHTML = subjects.map(subject => {
+        const { g4, letter, cls } = convertGrade(subject.score);
+        return `
+          <tr>
+            <td><strong>${escapeHtml(subject.name)}</strong></td>
+            <td>${subject.credits}</td>
+            <td>${subject.score.toFixed(1)}</td>
+            <td>${g4.toFixed(1)}</td>
+            <td><span class="badge ${cls}">${letter}</span></td>
+            <td style="text-align: right;">
+              <button type="button" class="btn-danger" data-remove-id="${subject.id}">Xóa</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function clearPrediction() {
+      elements.predictResult.className = "predict-result";
+      elements.predictResult.textContent = "";
+      elements.predictResult.style.display = "none";
+    }
+
+    function getNextSubjectId() {
+      return subjects.reduce((highestId, subject) => Math.max(highestId, subject.id), 0) + 1;
+    }
+
+    elements.subjectForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const name = elements.subName.value.trim();
+      const credits = Number(elements.subCredits.value);
+      const score = Number(elements.subScore.value);
+
+      if (!name || !Number.isInteger(credits) || credits < 1 || credits > 15 ||
+          !Number.isFinite(score) || score < 0 || score > 10) {
+        elements.formMessage.textContent = "Vui lòng nhập tên môn, 1–15 tín chỉ nguyên và điểm từ 0 đến 10.";
+        return;
+      }
+
+      elements.formMessage.textContent = "";
+      subjects.push({ id: getNextSubjectId(), name, credits, score });
+      saveData();
+      render();
+      clearPrediction();
+      elements.subjectForm.reset();
+      elements.subCredits.value = 3;
+    });
+
+    elements.subjectForm.addEventListener("input", () => {
+      elements.formMessage.textContent = "";
+    });
+
+    elements.subjectTable.addEventListener("click", event => {
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest("[data-remove-id]");
+      if (!button) return;
+
+      const id = Number(button.dataset.removeId);
+      if (!Number.isSafeInteger(id)) return;
+      subjects = subjects.filter(subject => subject.id !== id);
+      saveData();
+      render();
+      clearPrediction();
+    });
+
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      if (!subjects.length || !confirm("Bạn muốn xóa toàn bộ bảng điểm hiện tại?")) return;
+      subjects = [];
+      saveData();
+      render();
+      clearPrediction();
+    });
+
+    document.getElementById("loadSampleBtn").addEventListener("click", () => {
+      subjects = SAMPLE_DATA.map(subject => ({ ...subject }));
+      saveData();
+      render();
+      clearPrediction();
+    });
+
+    function predictGpa() {
+      const target = Number(elements.targetGpa.value);
+      const nextCredits = Number(elements.nextCredits.value);
+      const box = elements.predictResult;
+
+      if (!Number.isFinite(target) || target < 0.1 || target > 4 ||
+          !Number.isInteger(nextCredits) || nextCredits < 1 || nextCredits > 150) {
+        box.className = "predict-result warn";
+        box.textContent = "Vui lòng nhập GPA mục tiêu từ 0.1 đến 4.0 và số tín chỉ nguyên từ 1 đến 150.";
+        box.style.display = "block";
+        return;
+      }
+
+      const { totalCredits, sum4 } = getStats();
+      const neededGpa = (target * (totalCredits + nextCredits) - sum4) / nextCredits;
+      box.style.display = "block";
+
+      if (neededGpa <= 0) {
+        box.className = "predict-result ok";
+        box.innerHTML = `Bạn đã vượt mục tiêu <strong>${target.toFixed(2)}</strong>! Chỉ cần hoàn thành các môn kỳ tới là giữ vững xếp loại <strong>${getRank(target)}</strong>.`;
+      } else if (neededGpa > 4) {
+        box.className = "predict-result warn";
+        box.innerHTML = `Cần đạt <strong>${neededGpa.toFixed(2)} / 4.00</strong> trong ${nextCredits} tín chỉ tới — chưa khả thi trong 1 kỳ. Hãy thử tăng số tín chỉ (tính gộp nhiều kỳ) hoặc điều chỉnh mục tiêu.`;
+      } else {
+        box.className = "predict-result";
+        box.innerHTML = `Để đạt GPA tích lũy <strong>${target.toFixed(2)} (${getRank(target)})</strong>, bạn cần đạt trung bình tối thiểu <strong>${neededGpa.toFixed(2)} / 4.00</strong> trong <strong>${nextCredits} tín chỉ</strong> tiếp theo.`;
+      }
+    }
+
+    document.getElementById("predictBtn").addEventListener("click", predictGpa);
+    document.querySelectorAll("[data-target]").forEach(button => {
+      button.addEventListener("click", () => {
+        elements.targetGpa.value = Number(button.dataset.target).toFixed(2);
+        predictGpa();
+      });
+    });
+    [elements.targetGpa, elements.nextCredits].forEach(input => {
+      input.addEventListener("input", clearPrediction);
+    });
+
+    render();
+  </script>
+</body>
+</html>
