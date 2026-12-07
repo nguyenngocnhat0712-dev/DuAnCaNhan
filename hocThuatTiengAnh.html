@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Từ vựng Tiếng Anh Học thuật CNTT</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f7fb;
+      color: #1f2937;
+      line-height: 1.6;
+      padding: 24px 16px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      background: #fff;
+      padding: 24px;
+      border-radius: 12px;
+      border-left: 5px solid #3b5bdb;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 20px;
+    }
+    header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 6px; }
+    header .sub { color: #3b5bdb; font-weight: 600; font-size: 0.9rem; margin-bottom: 10px; }
+    header p { font-size: 0.95rem; color: #4b5563; margin-bottom: 6px; }
+
+    /* Thanh điều hướng & công cụ */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .tabs, .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, input, select {
+      font: inherit;
+      font-size: 0.9rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+    }
+    button { cursor: pointer; transition: 0.2s; }
+    button:hover { background: #eef2ff; border-color: #3b5bdb; }
+    button.active { background: #3b5bdb; color: #fff; border-color: #3b5bdb; }
+
+    .stats { font-size: 0.9rem; font-weight: 600; color: #3b5bdb; margin-bottom: 14px; }
+
+    /* Danh sách thẻ từ vựng */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #fff;
+      padding: 18px;
+      border-radius: 12px;
+      border: 1px solid #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card.learned { border-color: #22c55e; background: #f0fdf4; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; }
+    .word { font-size: 1.15rem; font-weight: 700; color: #111827; }
+    .tag {
+      font-size: 0.75rem;
+      background: #eef2ff;
+      color: #3b5bdb;
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    .meaning { font-weight: 600; color: #374151; }
+    .example {
+      font-size: 0.88rem;
+      color: #4b5563;
+      background: #f9fafb;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border-left: 3px solid #cbd5e1;
+    }
+    .card-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
+    .card-actions button { padding: 5px 10px; font-size: 0.82rem; }
+
+    /* Chế độ Flashcard */
+    .flashcard-box {
+      display: none;
+      max-width: 520px;
+      margin: 24px auto;
+      text-align: center;
+    }
+    .flashcard {
+      background: #fff;
+      min-height: 220px;
+      padding: 32px 24px;
+      border-radius: 14px;
+      border: 2px solid #3b5bdb;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: 0 4px 14px rgba(59,91,219,0.08);
+    }
+    .flashcard-controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .hint { font-size: 0.82rem; color: #6b7280; }
+
+    /* Ẩn nút bấm khi in thành học liệu PDF */
+    @media print {
+      .toolbar, .card-actions, .flashcard-box { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Nghiên cứu phương pháp học từ vựng tiếng Anh học thuật CNTT</h1>
+      <div class="sub">Dự án cá nhân · Học liệu tự học theo ngữ cảnh</div>
+      <p><strong>Mục tiêu:</strong> Tìm hiểu cách học và ghi nhớ từ vựng học thuật thường gặp trong tài liệu CNTT.</p>
+      <p><strong>Phương pháp:</strong> Phân loại theo chủ đề, đặt từ trong ngữ cảnh kỹ thuật và ôn tập chủ động qua Flashcard.</p>
+    </header>
+
+    <div class="toolbar">
+      <div class="tabs">
+        <button id="tabList" class="active" onclick="switchMode('list')">Kho từ vựng</button>
+        <button id="tabFlash" onclick="switchMode('flash')">Ôn tập Flashcard</button>
+        <button onclick="window.print()">In / Xuất PDF</button>
+      </div>
+      <div class="filters" id="filterBar">
+        <input type="text" id="searchInput" placeholder="Tìm từ vựng..." oninput="renderVocab()" />
+        <select id="topicFilter" onchange="renderVocab()">
+          <option value="all">Tất cả chủ đề</option>
+          <option value="Thuật toán">Thuật toán</option>
+          <option value="Hệ thống & Mạng">Hệ thống & Mạng</option>
+          <option value="Phần mềm">Phần mềm</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="stats" id="statsText"></div>
+
+    <!-- Khu vực danh sách từ -->
+    <div class="grid" id="vocabGrid"></div>
+
+    <!-- Khu vực Flashcard -->
+    <div class="flashcard-box" id="flashBox">
+      <div class="flashcard" id="flashcard" onclick="flipCard()"></div>
+      <div class="flashcard-controls">
+        <button onclick="changeCard(-1)">← Từ trước</button>
+        <button onclick="flipCard()">Lật thẻ</button>
+        <button onclick="changeCard(1)">Từ tiếp →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. Dữ liệu từ vựng mẫu (bạn có thể dễ dàng thêm từ mới vào mảng này)
+    const vocabList = [
+      {
+        word: "Algorithm",
+        type: "n",
+        topic: "Thuật toán",
+        meaning: "Thuật toán",
+        example: "A sorting algorithm rearranges elements into a specific order."
+      },
+      {
+        word: "Complexity",
+        type: "n",
+        topic: "Thuật toán",
+        meaning: "Độ phức tạp (thời gian / không gian)",
+        example: "Binary search achieves logarithmic time complexity O(log n)."
+      },
+      {
+        word: "Recursion",
+        type: "n",
+        topic: "Thuật toán",
+        meaning: "Đệ quy",
+        example: "Recursion solves a problem by calling the same function on smaller inputs."
+      },
+      {
+        word: "Latency",
+        type: "n",
+        topic: "Hệ thống & Mạng",
+        meaning: "Độ trễ mạng / hệ thống",
+        example: "Using a CDN significantly reduces network latency for global users."
+      },
+      {
+        word: "Scalability",
+        type: "n",
+        topic: "Hệ thống & Mạng",
+        meaning: "Khả năng mở rộng hệ thống",
+        example: "Cloud architecture improves scalability during sudden traffic spikes."
+      },
+      {
+        word: "Throughput",
+        type: "n",
+        topic: "Hệ thống & Mạng",
+        meaning: "Thông lượng xử lý",
+        example: "Caching database queries increased overall system throughput."
+      },
+      {
+        word: "Abstraction",
+        type: "n",
+        topic: "Phần mềm",
+        meaning: "Tính trừu tượng",
+        example: "Abstraction hides internal implementation details behind a clean interface."
+      },
+      {
+        word: "Maintainability",
+        type: "n",
+        topic: "Phần mềm",
+        meaning: "Khả năng bảo trì mã nguồn",
+        example: "Writing modular code enhances long-term software maintainability."
+      },
+      {
+        word: "Deprecated",
+        type: "adj",
+        topic: "Phần mềm",
+        meaning: "Lỗi thời, không còn được khuyến khích dùng",
+        example: "This API method is deprecated and will be removed in version 3.0."
+      }
+    ];
+
+    // 2. Lưu trạng thái "Đã thuộc" trên trình duyệt
+    let learned = JSON.parse(localStorage.getItem("it_vocab_learned") || "[]");
+    let cardIndex = 0;
+    let isFlipped = false;
+
+    // 3. Hiển thị danh sách từ vựng
+    function renderVocab() {
+      const keyword = document.getElementById("searchInput").value.toLowerCase();
+      const topic = document.getElementById("topicFilter").value;
+      const grid = document.getElementById("vocabGrid");
+
+      const filtered = vocabList.filter(item => {
+        const matchTopic = topic === "all" || item.topic === topic;
+        const matchText =
+          item.word.toLowerCase().includes(keyword) ||
+          item.meaning.toLowerCase().includes(keyword);
+        return matchTopic && matchText;
+      });
+
+      document.getElementById("statsText").textContent =
+        `Tiến độ ghi nhớ: ${learned.length} / ${vocabList.length} từ`;
+
+      grid.innerHTML = filtered.map(item => {
+        const isDone = learned.includes(item.word);
+        return `
+          <div class="card ${isDone ? "learned" : ""}">
+            <div class="card-top">
+              <span class="word">${item.word} <small>(${item.type})</small></span>
+              <span class="tag">${item.topic}</span>
+            </div>
+            <div class="meaning">${item.meaning}</div>
+            <div class="example">${item.example}</div>
+            <div class="card-actions">
+              <button onclick="speak('${item.word}')">🔊 Nghe</button>
+              <button onclick="toggleLearned('${item.word}')">
+                ${isDone ? "✓ Đã thuộc" : "Đánh dấu thuộc"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // 4. Đánh dấu đã thuộc
+    function toggleLearned(word) {
+      learned = learned.includes(word)
+        ? learned.filter(w => w !== word)
+        : [...learned, word];
+      localStorage.setItem("it_vocab_learned", JSON.stringify(learned));
+      renderVocab();
+    }
+
+    // 5. Phát âm tiếng Anh bằng Web Speech API có sẵn
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "en-US";
+      speechSynthesis.speak(utter);
+    }
+
+    // 6. Chuyển chế độ Danh sách / Flashcard
+    function switchMode(mode) {
+      const isList = mode === "list";
+      document.getElementById("vocabGrid").style.display = isList ? "grid" : "none";
+      document.getElementById("filterBar").style.display = isList ? "flex" : "none";
+      document.getElementById("flashBox").style.display = isList ? "none" : "block";
+      document.getElementById("tabList").classList.toggle("active", isList);
+      document.getElementById("tabFlash").classList.toggle("active", !isList);
+      if (!isList) renderFlashcard();
+    }
+
+    function renderFlashcard() {
+      const item = vocabList[cardIndex];
+      const box = document.getElementById("flashcard");
+      if (!isFlipped) {
+        box.innerHTML = `
+          <span class="tag" style="align-self:center">${item.topic}</span>
+          <h2 style="font-size:1.8rem">${item.word} (${item.type})</h2>
+          <p class="hint">Nhấn vào thẻ để xem nghĩa và ví dụ (${cardIndex + 1}/${vocabList.length})</p>
+        `;
+      } else {
+        box.innerHTML = `
+          <h3 style="color:#3b5bdb">${item.meaning}</h3>
+          <p class="example" style="text-align:left">${item.example}</p>
+          <p class="hint">Nhấn lại để quay về mặt trước</p>
+        `;
+      }
+    }
+
+    function flipCard() {
+      isFlipped = !isFlipped;
+      renderFlashcard();
+    }
+
+    function changeCard(step) {
+      cardIndex = (cardIndex + step + vocabList.length) % vocabList.length;
+      isFlipped = false;
+      renderFlashcard();
+    }
+
+    // Khởi chạy ban đầu
+    renderVocab();
+  </script>
+</body>
+</html>
